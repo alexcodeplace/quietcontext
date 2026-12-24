@@ -119,7 +119,7 @@ export function isContextModeHook(
  *
  * Issue #712: gemini-cli hook scripts live under `hooks/gemini-cli/<script>`
  * on disk (verified via the published `files` field in package.json and
- * HOOK_MAP in src/cli.ts which uses the same subdir for the CLI
+ * HOOK_MAP in src/hook-dispatch.ts which uses the same subdir for the CLI
  * dispatcher form). The introducing commit (f5c9d02) carried claude-code's
  * flat `hooks/<script>` shape over without accounting for the platform
  * subdir, causing `ctx doctor` to FAIL every hook on every install

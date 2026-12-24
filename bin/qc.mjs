@@ -5,6 +5,7 @@ import { fileURLToPath } from "node:url";
 import { spawnSync } from "node:child_process";
 import { repoQcNative, runQcNative, verifyQcNative, QcNativeError } from "../build/native-qc.js";
 import { qcBashRoutingEnabled, qcBashRoutingMarkerPath } from "../build/qc-bash.js";
+import { hookDispatch } from "../build/hook-dispatch.js";
 
 const pkgRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const pkg = JSON.parse(readFileSync(resolve(pkgRoot, "package.json"), "utf8"));
@@ -165,7 +166,9 @@ async function main() {
       process.stderr.write("qc: hook requires exactly <platform> <event>\n");
       return 2;
     }
-    return runContextModeCli(args);
+    // In this process and without the CLI bundle: hooks run on every tool call.
+    await hookDispatch(pkgRoot, args[1], args[2]);
+    return process.exitCode ?? 0;
   }
   if (args[0] === "index" || args[0] === "search") {
     return runContextModeCli(args);

@@ -10,7 +10,7 @@ import { describe, it, test, expect, beforeEach, afterEach } from "vitest";
 import { strict as assert } from "node:assert";
 import { readFileSync, existsSync, accessSync, constants, mkdirSync, writeFileSync, rmSync, readdirSync } from "node:fs";
 import { resolve, join, dirname } from "node:path";
-import { mkdtempSync } from "node:fs";
+import { mkdtempSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { execFileSync, execSync } from "node:child_process";
 import { toUnixPath } from "../../src/cli.js";
@@ -325,7 +325,7 @@ async function loadEnsureNativeCompat(): Promise<(pluginRoot: string) => void> {
 
   const tmpFile = join(tmpdir(), `abi-test-${Date.now()}.mjs`);
   writeFileSync(tmpFile, [
-    'import { existsSync, copyFileSync, renameSync, unlinkSync } from "node:fs";',
+    'import { existsSync, copyFileSync, readFileSync, renameSync, unlinkSync } from "node:fs";',
     'import { resolve } from "node:path";',
     'import { createRequire } from "node:module";',
     'import { execSync } from "node:child_process";',
@@ -385,6 +385,18 @@ describe("ABI-aware native binary caching (#148)", () => {
     ensureNativeCompat(tempDir);
 
     expect(readFileSync(binaryPath, "utf-8")).toBe("abi-cached-binary");
+  });
+
+  test("cache hit: does not rewrite an active binary that is already the cached one", async () => {
+    const ensureNativeCompat = await loadEnsureNativeCompat();
+    createFakeBinary(abiCachePath(), "abi-cached-binary");
+    createFakeBinary(binaryPath, "abi-cached-binary");
+    const before = statSync(binaryPath);
+
+    ensureNativeCompat(tempDir);
+
+    const after = statSync(binaryPath);
+    expect([after.ino, after.mtimeMs]).toEqual([before.ino, before.mtimeMs]);
   });
 
   test("missing release directory: does not throw", async () => {
@@ -2005,7 +2017,7 @@ describe("Plugin root detection (#PR refactor/opencode-improvements)", () => {
 // ── Issue #225: Codex CLI hook dispatch ──────────────────────────────────
 
 describe("Codex CLI hook dispatch (#225)", () => {
-  const CLI_SOURCE = readFileSync(resolve(ROOT, "src", "cli.ts"), "utf-8");
+  const CLI_SOURCE = readFileSync(resolve(ROOT, "src", "hook-dispatch.ts"), "utf-8");
 
   test("HOOK_MAP includes codex platform", () => {
     // Extract HOOK_MAP definition
@@ -2115,7 +2127,7 @@ describe("Codex CLI hook dispatch (#225)", () => {
 // ── Cursor stop hook (#HOOK_MAP cursor stop) ─────────────────────────────
 
 describe("Cursor CLI hook dispatch — stop event", () => {
-  const CLI_SOURCE = readFileSync(resolve(ROOT, "src", "cli.ts"), "utf-8");
+  const CLI_SOURCE = readFileSync(resolve(ROOT, "src", "hook-dispatch.ts"), "utf-8");
 
   test("HOOK_MAP cursor entry includes stop event", () => {
     const cursorEntry = CLI_SOURCE.match(/"cursor"\s*:\s*\{[\s\S]*?\}/);
