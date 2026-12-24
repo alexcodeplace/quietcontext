@@ -401,7 +401,7 @@ export class GeminiCLIAdapter extends BaseAdapter implements HookAdapter {
    *
    * Issue #712 motivation: gemini-cli's hook scripts ship under
    * `<pluginRoot>/hooks/gemini-cli/<scriptName>` (see HOOK_MAP in
-   * src/cli.ts and `setHookPermissions` in this file). The legacy doctor
+   * src/hook-dispatch.ts and `setHookPermissions` in this file). The legacy doctor
    * path (`getHookScriptPaths` -> `extractHookScriptPath`) round-trips
    * through `buildHookCommand` -> command-string parsing, so a missing
    * platform subdir in the emit was invisible to the doctor until a user

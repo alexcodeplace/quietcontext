@@ -19,7 +19,7 @@
  * @see https://github.com/mksglu/context-mode/issues/203
  */
 
-import { existsSync, copyFileSync, renameSync, unlinkSync } from "node:fs";
+import { existsSync, copyFileSync, readFileSync, renameSync, unlinkSync } from "node:fs";
 import { execSync } from "node:child_process";
 import { resolve, dirname } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -128,6 +128,8 @@ function probeNativeInProcess(pluginRoot) {
 }
 
 function replaceActiveNativeBinaryFromCache(abiCachePath, binaryPath) {
+  // Every hook process gets here. Copy only when another Node ABI left its binary in place.
+  if (existsSync(binaryPath) && readFileSync(binaryPath).equals(readFileSync(abiCachePath))) return;
   const tmpPath = `${binaryPath}.staging-${process.pid}-${Date.now()}`;
   try {
     copyFileSync(abiCachePath, tmpPath);
